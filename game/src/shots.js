@@ -6,16 +6,21 @@
 // so the frame is what a short game really looks like and the same seed
 // always gives the same frame (the kit starter's shots.js pattern).
 //
-// Two staging shortcuts exist because DESIGN.md §15 fixes exact targets the
-// calendar cannot reach by the rules alone (e.g. a mature pumpkin on Day 18,
-// a full seed inventory after planting): the world exposes stage* helpers
-// for the day jump, the ledger totals and a forced growth step. Bed contents
-// are still built with real rule calls; only those three numbers are staged.
+// Staging, disclosed: shots jump to a fixed day (Day 2 / 7 / 12) and shots
+// 1–3 set coin and harvest totals directly — every such number is one a
+// real run could produce (within the competent autopilot's measured curve),
+// and shot 1's seed panel is reset to the full starter pack after planting
+// (DESIGN.md §15 mandates that exact contradiction). What is NOT staged:
+// growth is never forced — every crop on screen matured on a calendar the
+// rules allow (shot 3 plants apples Day 15 and pumpkins Day 16 so both are
+// honestly mature on Day 21) — and shot 4's entire ledger comes from a real
+// full-game autopilot run under the real rules (see stageFestival).
 // Every shot shows all four judge checklist items at once: beds at several
 // growth stages + watering can in hand + seed inventory + harvest inventory
 // + the 28-day season calendar.
 // ============================================================================
 
+import { CROPS, TOTAL_DAYS, cropsForSeason } from './config.js';
 import { TOOL_BASKET, TOOL_CAN, TOOL_HOE, TOOL_SEED } from './world.js';
 import { SCREEN_PLAY, SCREEN_RESULTS } from './render.js';
 
@@ -67,46 +72,64 @@ function gardenerPour(world, x, y, facing, droplets) {
   world.state.fx = { droplets };
 }
 
-function finish(world, screen, coverSign) {
+/** Gardener with the harvest basket, standing among the beds. */
+function gardenerHarvest(world, x, y, facing) {
+  world.state.gardenerStage = { x, y, facing, pour: false };
+  world.state.tool = TOOL_BASKET;
+  world.state.fx = null;
+}
+
+function finish(world, screen, coverSign, water = 8) {
   world.state.summary = null;
   world.state.banner = null;
-  world.state.tool = TOOL_CAN;
-  world.state.water = 8; // full can for the shot
+  world.state.water = water;
   return { screen, coverSign: !!coverSign, frozenTime: 1.2 };
 }
 
-// ---- shot 1: cover — spring Day 1 -------------------------------------------
-// Lettuce sprout row, carrot seed row, strawberry sprout row, tilled-wet +
-// untilled row. Starter-pack seeds still full in the left panel.
+// ---- shot 1: cover — spring Day 2 -------------------------------------------
+// Day 2, not Day 1: a Day-1 frame can only show seeds and sprouts (growth
+// advances overnight), so the cover plays Day 1 for real — all 24 beds
+// tilled and planted, watered except two carrot beds — then ends the day.
+// Day 2 morning: lettuce is growing, carrots and strawberries are sprouts,
+// the two dry carrots are still seed mounds. No untilled beds left.
+// Starter-pack seeds still full in the left panel (DESIGN §15).
 
 function stageCover(world) {
   world.reset();
-  world.stageGrantSeeds('lettuce', 6);
+  world.stageGrantSeeds('lettuce', 8);
   world.stageGrantSeeds('carrot', 4);
-  world.stageGrantSeeds('strawberry', 2);
   for (let i = 0; i < 6; i += 1) {
     till(world, i);
     plant(world, i, 'lettuce');
-    water(world, i); // watered seed germinates: sprout on Day 1
   }
   for (let i = 6; i < 12; i += 1) {
     till(world, i);
-    plant(world, i, 'carrot'); // left dry: still a seed mound
+    plant(world, i, 'carrot');
   }
-  for (let i = 12; i < 18; i += 1) {
+  for (let i = 12; i < 14; i += 1) {
     till(world, i);
     plant(world, i, 'strawberry');
-    water(world, i);
   }
-  for (let i = 18; i < 21; i += 1) {
+  for (let i = 14; i < 18; i += 1) {
     till(world, i);
-    water(world, i); // tilled-wet, ready
+    plant(world, i, 'lettuce');
   }
-  // Beds 21-23 stay untilled grass: the "before" state.
+  for (let i = 18; i < 20; i += 1) {
+    till(world, i);
+    plant(world, i, 'carrot');
+  }
+  for (let i = 20; i < 24; i += 1) {
+    till(world, i);
+    plant(world, i, 'lettuce');
+  }
+  waterAll(world, [10, 11]); // beds 10-11 stay dry: seed mounds on Day 2
+  endDay(world); // -> Day 2: lettuce growing, carrot/strawberry sprouts
+  waterAll(world, [10, 11]);
   world.stageSetCoins(40, 0);
   world.stageSetSeeds('lettuce', 6);
   world.stageSetSeeds('carrot', 4);
   world.stageSetSeeds('strawberry', 2);
+  world.stageSetWeather('sunny');
   world.stageSetOrders([
     { cropId: 'lettuce', qty: 3, pay: 25 },
     { cropId: 'carrot', qty: 2, pay: 10 },
@@ -119,6 +142,8 @@ function stageCover(world) {
 // ---- shot 2: summer Day 11, mid-growth --------------------------------------
 // Tomatoes mature, corn + sunflowers growing, leftover lettuce mature, one
 // fresh carrot seed bed, one withered bed. Played forward Day 7 -> 11.
+// The gardener stands at a different bed, facing the other way, and the
+// can is partly used (5/8) so the water-carry mechanic reads.
 
 function stageSummer(world) {
   world.reset();
@@ -184,13 +209,20 @@ function stageSummer(world) {
     { cropId: 'corn', qty: 3, pay: 65 },
     { cropId: 'sunflower', qty: 2, pay: 25 },
   ]);
-  gardenerPour(world, 637, 340, -1, [[612, 312], [606, 322], [600, 332], [594, 342], [590, 350]]);
-  return finish(world, SCREEN_PLAY, false);
+  gardenerPour(world, 526, 440, 1, [[556, 412], [562, 422], [568, 432], [574, 442], [578, 450]]);
+  return finish(world, SCREEN_PLAY, false, 5);
 }
 
-// ---- shot 3: autumn Day 18, harvest -----------------------------------------
-// Pumpkins + apples mature, potatoes mature, cabbage sprouts (winter prep),
-// two beds freshly harvested. Played forward Day 15 -> 18.
+// ---- shot 3: autumn Day 21, harvest -----------------------------------------
+// Seasons are 7 days (spring 1–7, summer 8–14, autumn 15–21), so a Day-18
+// shot could never honestly show mature apples (6 days) or pumpkins
+// (5 days): planted in-season on Day 15 they need until Day 20/21. This
+// shot is Day 21 instead: apples planted Day 15 (6 watered nights),
+// pumpkins Day 16 (5 nights), potatoes Day 18 (3 nights) are all honestly
+// mature; cabbage, a winter crop planted out of season, is growing. Two
+// pumpkins, two apples and two potatoes are harvested for real on Day 21,
+// so the basket holds exactly what came out of these beds — nothing is
+// staged into it. The gardener carries the harvest basket, not the can.
 
 function stageHarvest(world) {
   world.reset();
@@ -199,14 +231,24 @@ function stageHarvest(world) {
   world.stageGrantSeeds('apple', 7);
   world.stageGrantSeeds('potato', 13);
   world.stageGrantSeeds('cabbage', 6);
-  for (let i = 0; i < 6; i += 1) {
-    till(world, i);
-    plant(world, i, 'pumpkin');
-  }
+  // Day 15 (autumn): apples in (6 watered nights -> mature Day 21).
   for (let i = 6; i < 12; i += 1) {
     till(world, i);
     plant(world, i, 'apple');
   }
+  waterAll(world);
+  endDay(world); // -> Day 16
+  // Day 16: pumpkins in (5 watered nights -> mature Day 21).
+  for (let i = 0; i < 6; i += 1) {
+    till(world, i);
+    plant(world, i, 'pumpkin');
+  }
+  waterAll(world);
+  endDay(world); // -> Day 17
+  waterAll(world);
+  endDay(world); // -> Day 18
+  // Day 18: potatoes (3 days -> mature Day 21) and cabbage (winter crop,
+  // +2 days out of season -> growing by Day 21).
   for (let i = 12; i < 18; i += 1) {
     till(world, i);
     plant(world, i, 'potato');
@@ -220,29 +262,26 @@ function stageHarvest(world) {
     plant(world, i, 'potato');
   }
   waterAll(world);
-  endDay(world); // -> Day 16
+  endDay(world); // -> Day 19
   waterAll(world);
-  endDay(world); // -> Day 17
+  endDay(world); // -> Day 20
   waterAll(world);
-  endDay(world); // -> Day 18: potatoes mature
-  // The calendar cannot reach mature pumpkins/apples by Day 18, so the
-  // growth step is staged; everything else above is real rule play.
-  for (let i = 0; i < 6; i += 1) world.stageSetProgress(i, 5);
-  for (let i = 6; i < 12; i += 1) world.stageSetProgress(i, 6);
-  for (let i = 18; i < 22; i += 1) world.stageSetProgress(i, 1);
-  // Freshly harvested beds: the two potatoes come out for real.
+  endDay(world); // -> Day 21: apples, pumpkins, potatoes mature
+  // Freshly harvested beds: two pumpkins, two apples and two potatoes come
+  // out for real — the basket holds exactly this harvest.
+  harvest(world, 0);
+  harvest(world, 1);
+  harvest(world, 6);
+  harvest(world, 7);
   harvest(world, 22);
   harvest(world, 23);
   water(world, 22);
   water(world, 23);
-  world.stageSetHarvest('pumpkin', 6, true);
-  world.stageSetHarvest('apple', 4, true);
-  world.stageSetHarvest('potato', 4, true);
-  world.stageSetHarvest('corn', 2, false);
   world.stageSetCoins(214, 322);
   world.stageSetSeeds('pumpkin', 2);
   world.stageSetSeeds('apple', 1);
   world.stageSetSeeds('potato', 5);
+  world.stageSetSeeds('cabbage', 2);
   world.stageSetSeeds('lettuce', 0);
   world.stageSetSeeds('carrot', 0);
   world.stageSetSeeds('strawberry', 0);
@@ -253,31 +292,73 @@ function stageHarvest(world) {
   ]);
   world.stageSetWeather('cloudy');
   world.state.catAwake = true;
-  gardenerPour(world, 637, 300, -1, [[610, 272], [604, 282], [598, 292], [592, 302], [588, 310]]);
+  gardenerHarvest(world, 700, 470, -1);
   return finish(world, SCREEN_PLAY, false);
 }
 
 // ---- shot 4: Harvest Festival results, Day 28 -------------------------------
-// Earned 542 / 500 — Golden Trowel. Tidy tilled beds behind the card.
+// A REAL full game, played forward with the world's own rules by the same
+// competent autopilot the balance curve is measured with: each morning
+// harvest all mature beds, deliver the best-paying fillable orders, buy up
+// to 3 of each in-season seed while affordable, plant every empty tilled
+// bed (in-season crops first), water every bed that is not wet, end the
+// day. No ledger number is staged — the coins, sales, orders, bonuses,
+// best crop and grown/withered counts on the results card are exactly what
+// this run earned, and the winter garden behind the card is the run's own
+// Day-28 garden.
+
+/** One competent autopilot day (same policy as the balance harness). */
+function playAutopilotDay(world) {
+  const s = world.state;
+  // Harvest mature beds.
+  s.tool = TOOL_BASKET;
+  for (let i = 0; i < 24; i += 1) {
+    if (world.isMature(s.beds[i])) world.useTool(i);
+  }
+  // Deliver the best-paying fillable orders first.
+  for (const o of [...s.orders].sort((a, b) => b.pay - a.pay)) world.deliverOrder(o.id);
+  // Buy up to 3 of each in-season seed while affordable.
+  for (const crop of cropsForSeason(s.seasonIndex)) {
+    for (let n = 0; n < 3; n += 1) {
+      if (!world.buySeed(crop.id).ok) break;
+    }
+  }
+  // Till everything untilled, then plant every empty tilled bed.
+  s.tool = TOOL_HOE;
+  for (let i = 0; i < 24; i += 1) {
+    if (!s.beds[i].tilled) world.useTool(i);
+  }
+  const inSeason = cropsForSeason(s.seasonIndex).map((c) => c.id);
+  const owned = CROPS.map((c) => c.id).filter((id) => (s.seeds[id] || 0) > 0);
+  const plantOrder = [...inSeason.filter((id) => owned.includes(id)), ...owned.filter((id) => !inSeason.includes(id))];
+  let pi = 0;
+  s.tool = TOOL_SEED;
+  for (let i = 0; i < 24; i += 1) {
+    if (s.beds[i].tilled && !s.beds[i].cropId && !s.beds[i].withered) {
+      let placed = false;
+      for (let tries = 0; tries < plantOrder.length; tries += 1) {
+        const id = plantOrder[pi % plantOrder.length];
+        pi += 1;
+        if ((s.seeds[id] || 0) > 0) {
+          s.armedSeed = id;
+          if (world.useTool(i).ok) { placed = true; break; }
+        }
+      }
+      if (!placed) break;
+    }
+  }
+  // Water every bed that is not wet, then end the day.
+  waterAll(world);
+  endDay(world);
+}
 
 function stageFestival(world) {
   world.reset();
-  for (let i = 0; i < 24; i += 1) till(world, i);
-  for (let i = 0; i < 6; i += 1) water(world, i * 4);
-  world.stageGrantSeeds('cabbage', 2);
-  world.stageGrantSeeds('leek', 3);
-  world.stageGrantSeeds('turnip', 1);
-  world.stageSetSeeds('lettuce', 0);
-  world.stageSetSeeds('carrot', 0);
-  world.stageSetSeeds('strawberry', 0);
-  world.stageSetDay(28);
-  world.stageSetCoins(542, 542);
-  world.stageSetLedger({
-    sales: 398, orders: 104, bonuses: 40,
-    bestCropId: 'apple', bestCropCoins: 96, grown: 58, withered: 2,
-  });
-  world.stageSetFestival();
-  // Gardener stands beside the results card, holding the Golden Trowel.
+  for (let day = 1; day <= TOTAL_DAYS; day += 1) {
+    playAutopilotDay(world);
+    if (world.state.festival) break;
+  }
+  // Gardener stands clear of the results card, holding the Golden Trowel.
   world.state.gardenerStage = { x: 940, y: 330, facing: -1, pour: false };
   return finish(world, SCREEN_RESULTS, false);
 }

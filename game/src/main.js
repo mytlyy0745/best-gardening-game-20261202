@@ -10,7 +10,7 @@
 // twice and sets window.__shotReady for a screenshot.
 // ============================================================================
 
-import { TIPS, bedCenter } from './config.js';
+import { GOAL_COINS, TIPS, bedCenter } from './config.js';
 import { createRandom } from './random.js';
 import {
   SFX_COIN, SFX_DAY, SFX_ERROR, SFX_HARVEST, SFX_PLANT,
@@ -100,7 +100,7 @@ function runGame() {
     ui.shopOpen = false;
     ui.helpOpen = false;
     ui.pickerOpen = false;
-    announce('Playing. Earn 500 coins by Day 28.');
+    announce(`Playing. Earn ${GOAL_COINS} coins by Day 28.`);
   }
 
   function doEndDay() {
@@ -199,7 +199,7 @@ function runGame() {
       playSfx(result.sfx);
       if (result.ok) {
         toast(result.message);
-        renderer.droplets(952, 560);
+        renderer.droplets(950, 562);
       } else if (result.message) toast(result.message);
     },
     onCatClick() {

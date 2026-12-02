@@ -58,7 +58,9 @@ export function createInput(canvas, handlers, getRegions) {
       handlers.onTitleStart();
       return;
     }
-    // Results screen buttons.
+    // Results screen buttons — and nothing else: on the festival screen
+    // the Deliver buttons, beds and tools behind the card are not clickable
+    // (a click must never change the coins after the final tally).
     if (handlers.isResults()) {
       if (inside(x, y, regs.playAgainButton)) {
         handlers.onPlayAgain();
@@ -68,6 +70,7 @@ export function createInput(canvas, handlers, getRegions) {
         handlers.onKeepGardening();
         return;
       }
+      return;
     }
     // End-of-day summary: the continue button dismisses it.
     if (handlers.hasSummary() && inside(x, y, regs.summaryButton)) {
