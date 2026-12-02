@@ -140,8 +140,12 @@ export function createWorld(rng) {
   }
 
   function generateOrders() {
+    // Orders only ever ask for crops of the current or previous season —
+    // and never wrap around: in spring there is no previous season, so a
+    // Day-1 order can never demand a winter crop (a Golden Turnip on Day 1
+    // would need a 9-day out-of-season grow for a same-day order).
     const pool = [];
-    for (const s of [state.seasonIndex, (state.seasonIndex + 3) % 4]) {
+    for (let s = state.seasonIndex; s >= Math.max(0, state.seasonIndex - 1); s -= 1) {
       for (const crop of cropsForSeason(s)) pool.push(crop);
     }
     const picked = [];
@@ -327,7 +331,11 @@ export function createWorld(rng) {
     if (state.festival) return { ok: false, message: '', sfx: SFX_NONE };
     const harvestedToday = state.harvestedToday;
     state.harvestedToday = 0;
-    // Overnight growth tick.
+    // Overnight growth tick. Cloudy days are gentle (DESIGN §10): crops
+    // need water half as often, so on a cloudy night a dry bed's dry-day
+    // counter does not advance — the plant waits, it neither grows nor
+    // stalls nor moves closer to withering.
+    const cloudy = state.weather === 'cloudy';
     let witheredToday = 0;
     for (const bed of state.beds) {
       if (!bed.cropId || bed.withered) continue;
@@ -335,6 +343,8 @@ export function createWorld(rng) {
       if (wet) {
         bed.progress += 1;
         bed.dryDays = 0;
+      } else if (cloudy) {
+        // Cloudy night, dry soil: nothing advances, nothing stalls.
       } else {
         const crop = cropById(bed.cropId);
         if (crop.waterNeed === 'everyOther' && bed.dryDays === 0) {
@@ -350,8 +360,6 @@ export function createWorld(rng) {
         }
       }
     }
-    // Cloudy days do not advance dry-day counters (already handled by the
-    // wet check above for rain; cloudy softens the stall by forgiving one).
     const sale = sellHarvestOvernight();
     const ordersDone = state.orders.filter((o) => o.filled).length;
 
@@ -403,8 +411,11 @@ export function createWorld(rng) {
   function finishFestival() {
     state.festival = true;
     state.won = state.earned >= GOAL_COINS;
+    // Trowel tiers scale with the goal: gold for meeting it, silver for
+    // 70% of it, bronze for 40%.
     state.trowel = state.earned >= GOAL_COINS ? 'gold'
-      : state.earned >= 350 ? 'silver' : state.earned >= 200 ? 'bronze' : null;
+      : state.earned >= Math.round(GOAL_COINS * 0.7) ? 'silver'
+      : state.earned >= Math.round(GOAL_COINS * 0.4) ? 'bronze' : null;
     state.summary = null;
   }
 

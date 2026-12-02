@@ -134,25 +134,30 @@ export function createRenderer(canvas) {
       ctx.ellipse(px, py, 26, 8, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    // Sun, top-centre-right of the garden strip.
-    const sunX = 700;
-    const sunY = 92;
-    ctx.fillStyle = '#FFD23F';
-    ctx.beginPath();
-    ctx.arc(sunX, sunY, 20, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,210,63,0.9)';
-    ctx.lineWidth = 3;
-    for (let i = 0; i < 8; i += 1) {
-      const a = (i / 8) * Math.PI * 2 + t * 0.05;
+    // Sun, top-centre-right of the garden strip — sunny days only. On
+    // cloudy or rainy days the sky stays sunless (the top bar still names
+    // the weather).
+    if (state.weather === 'sunny') {
+      const sunX = 700;
+      const sunY = 92;
+      ctx.fillStyle = '#FFD23F';
       ctx.beginPath();
-      ctx.moveTo(sunX + Math.cos(a) * 25, sunY + Math.sin(a) * 25);
-      ctx.lineTo(sunX + Math.cos(a) * 32, sunY + Math.sin(a) * 32);
-      ctx.stroke();
+      ctx.arc(sunX, sunY, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,210,63,0.9)';
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 8; i += 1) {
+        const a = (i / 8) * Math.PI * 2 + t * 0.05;
+        ctx.beginPath();
+        ctx.moveTo(sunX + Math.cos(a) * 25, sunY + Math.sin(a) * 25);
+        ctx.lineTo(sunX + Math.cos(a) * 32, sunY + Math.sin(a) * 32);
+        ctx.stroke();
+      }
     }
-    // Drifting clouds.
-    drawCloud(220 + ((t * 8) % 900), 92);
-    drawCloud(1020 - ((t * 6) % 700), 78);
+    // Drifting clouds — clamped to the open sky strip above the garden
+    // (x 320–950, y ~78–92), so they never drift over the inventory panels.
+    drawCloud(320 + ((t * 8) % 580), 92);
+    drawCloud(930 - ((t * 6) % 480), 78);
     if (state.weather === 'rainy') drawRain(t);
     if (state.day >= 22) drawSnow(t);
     drawPetals(state, t);
@@ -406,7 +411,7 @@ export function createRenderer(canvas) {
     ctx.fillStyle = PALETTE.gold;
     ctx.fillRect(330, 44, 48 * Math.min(1, s.earned / GOAL_COINS), 6);
     // Day + season + calendar strip.
-    text(ctx, `Day ${s.day} / ${TOTAL_DAYS} · ${season.name}`, 640, 20, 15, '#FFF6E0', true, 'center');
+    text(ctx, `Day ${s.day} / ${TOTAL_DAYS} · ${season.name}`, 640, 20, 17, '#FFF6E0', true, 'center');
     drawCalendar(s);
     // Weather.
     drawWeatherIcon(s.weather, 1080, 30);
@@ -522,8 +527,21 @@ export function createRenderer(canvas) {
     const entries = Object.entries(s.harvest);
     let y = p.y + 48;
     if (entries.length === 0) {
-      text(ctx, 'No harvest yet —', p.x + 14, y + 8, 13, PALETTE.inkSoft);
-      text(ctx, s.day === 1 ? 'your first lettuce is 2 days away!' : 'sold — everything went to market!', p.x + 14, y + 26, 13, PALETTE.inkSoft);
+      // An empty basket means one of three things, and the panel must say
+      // which: nothing has ever been harvested yet (early days), or the
+      // overnight market sold everything ("Sold out"). Never "No harvest
+      // yet" beside a festival triumph, and never "Sold out" when nothing
+      // was ever picked.
+      if (s.harvestedCount > 0 || s.salesTotal > 0 || s.ordersTotal > 0) {
+        text(ctx, 'Sold out —', p.x + 14, y + 8, 13, PALETTE.inkSoft);
+        text(ctx, 'everything went to market!', p.x + 14, y + 26, 13, PALETTE.inkSoft);
+      } else if (s.day === 1) {
+        text(ctx, 'No harvest yet —', p.x + 14, y + 8, 13, PALETTE.inkSoft);
+        text(ctx, 'your first lettuce is 2 days away!', p.x + 14, y + 26, 13, PALETTE.inkSoft);
+      } else {
+        text(ctx, 'No harvest yet —', p.x + 14, y + 8, 13, PALETTE.inkSoft);
+        text(ctx, 'nothing is ripe yet — keep watering!', p.x + 14, y + 26, 13, PALETTE.inkSoft);
+      }
       y += 48;
     } else {
       for (const [id, n] of entries) {
@@ -535,7 +553,9 @@ export function createRenderer(canvas) {
         y += 34;
       }
     }
-    // Orders board.
+    // Orders board. On festival day the market is closed: no Deliver
+    // buttons beside the results (the day's orders are done, and the
+    // input layer also refuses clicks on this screen).
     ctx.strokeStyle = PALETTE.inkSoft;
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -544,6 +564,10 @@ export function createRenderer(canvas) {
     ctx.stroke();
     text(ctx, "Today's Orders", p.x + 14, y + 26, 15, PALETTE.ink, true);
     y += 38;
+    if (s.festival) {
+      text(ctx, 'Festival day — orders are closed.', p.x + 14, y + 13, 13, PALETTE.inkSoft);
+      y += 34;
+    } else {
     for (const order of s.orders) {
       const crop = cropById(order.cropId);
       const have = s.harvest[order.cropId] || 0;
@@ -563,6 +587,7 @@ export function createRenderer(canvas) {
         text(ctx, 'Deliver', p.x + p.w - 41, y + 13, 12, PALETTE.ink, true, 'center');
       }
       y += 34;
+    }
     }
     // Festival countdown.
     const left = TOTAL_DAYS - s.day;
@@ -728,7 +753,7 @@ export function createRenderer(canvas) {
     panel(ctx, 390, 130, 500, 440, 1);
     text(ctx, 'How to play', 640, 170, 26, PALETTE.ink, true, 'center');
     const lines = [
-      'Goal: earn 500 coins by the Harvest Festival, Day 28.',
+      `Goal: earn ${GOAL_COINS} coins by the Harvest Festival, Day 28.`,
       '',
       '1 Hoe — till grass, clear withered crops',
       '2 Watering can — water a bed (8 beds per fill)',
@@ -758,7 +783,7 @@ export function createRenderer(canvas) {
     text(ctx, "Grandma Rose left you her garden — and one last challenge.", 640, 308, 17, PALETTE.ink, false, 'center');
     text(ctx, 'Grow it back to life before the Harvest Festival,', 640, 334, 17, PALETTE.ink, false, 'center');
     text(ctx, 'and the Golden Trowel is yours.', 640, 360, 17, PALETTE.ink, false, 'center');
-    text(ctx, 'Earn 500 coins in 28 days · 4 seasons · 12 crops', 640, 398, 15, PALETTE.leafGreen, true, 'center');
+    text(ctx, `Earn ${GOAL_COINS} coins in 28 days · 4 seasons · 12 crops`, 640, 398, 15, PALETTE.leafGreen, true, 'center');
     ctx.fillStyle = PALETTE.gold;
     rr(ctx, 490, 420, 300, 54, 12);
     ctx.fill();
@@ -774,11 +799,14 @@ export function createRenderer(canvas) {
   function drawResults(world) {
     const s = world.state;
     const CX = 600;
-    // Dimmed garden stays visible behind the card; the card leaves a strip
-    // on the right where the gardener stands with the Golden Trowel.
-    ctx.fillStyle = 'rgba(20,40,24,0.55)';
+    // The winter garden stays visible: a light veil (not a blackout) over
+    // the whole frame, and a narrow card (480 wide, centred) that leaves
+    // the beds, the gardener with the Golden Trowel (right of the card)
+    // and both inventory panels in view. The shot must still read as a
+    // results screen AND show gameplay.
+    ctx.fillStyle = 'rgba(20,40,24,0.35)';
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    panel(ctx, 300, 84, 600, 560, 1);
+    panel(ctx, 360, 100, 480, 520, 1);
     text(ctx, 'Harvest Festival — Day 28', CX, 128, 28, PALETTE.ink, true, 'center');
     if (s.won) {
       drawTrowelIcon(ctx, CX, 168, 2.2);
@@ -789,15 +817,18 @@ export function createRenderer(canvas) {
     }
     text(ctx, `You earned ${s.earned} coins`, CX, 252, 30, PALETTE.ink, true, 'center');
     text(ctx, s.won ? `Goal: ${GOAL_COINS} — met!` : `Goal: ${GOAL_COINS} — ${GOAL_COINS - s.earned} short`, CX, 284, 16, s.won ? PALETTE.leafGreen : '#B98A4A', true, 'center');
+    // Ledger rows add up to the earned total: market sales are shown
+    // without the season bonuses (which have their own row), because the
+    // bonus is part of the sale price, not extra money on top of it.
     const rows = [
-      ['Market sales', s.salesTotal],
+      ['Market sales', s.salesTotal - s.bonusTotal],
       ['Orders', s.ordersTotal],
       ['Season bonuses', s.bonusTotal],
     ];
     let y = 318;
     for (const [label, value] of rows) {
-      text(ctx, label, 440, y, 16, PALETTE.ink);
-      text(ctx, `${value} coins`, 760, y, 16, PALETTE.ink, true, 'right');
+      text(ctx, label, 400, y, 16, PALETTE.ink);
+      text(ctx, `${value} coins`, 800, y, 16, PALETTE.ink, true, 'right');
       y += 28;
     }
     const best = s.bestCropId ? cropById(s.bestCropId) : null;
@@ -840,10 +871,10 @@ export function createRenderer(canvas) {
     }
     // Butterflies (2 in summer, 1 otherwise, none in winter).
     if (season.index === 1) {
-      drawButterfly(ctx, 480 + Math.sin(t * 0.4) * 80, 180 + Math.cos(t * 0.6) * 20, '#FFB7D5', t);
+      drawButterfly(ctx, 480 + Math.sin(t * 0.4) * 80, 180 + Math.cos(t * 0.6) * 20, '#C9A8E8', t);
       drawButterfly(ctx, 820 + Math.cos(t * 0.35) * 70, 260 + Math.sin(t * 0.5) * 24, '#FFD23F', t + 3);
     } else if (season.index <= 2) {
-      drawButterfly(ctx, 600 + Math.sin(t * 0.4) * 90, 200 + Math.cos(t * 0.55) * 22, '#FFB7D5', t);
+      drawButterfly(ctx, 600 + Math.sin(t * 0.4) * 90, 200 + Math.cos(t * 0.55) * 22, '#C9A8E8', t);
     }
     // Fireflies on winter evenings.
     if (season.index === 3) {
@@ -869,7 +900,7 @@ export function createRenderer(canvas) {
     rr(ctx, 376, 82, 488, 32, 6);
     ctx.fill();
     text(ctx, 'Verdant Vale', 620, 100, 22, '#FFF6E0', true, 'center');
-    text(ctx, "Grandma Rose's garden — Day 1", 620, 116, 12, '#FFF6E0', false, 'center');
+    text(ctx, `Grandma Rose's garden — Day ${state.day}`, 620, 116, 12, '#FFF6E0', false, 'center');
     // Sign posts.
     ctx.fillStyle = '#7A4E28';
     ctx.fillRect(382, 118, 6, 12);
@@ -888,17 +919,20 @@ export function createRenderer(canvas) {
     }
     out.endDay = { ...LAYOUT.endDayButton };
     out.shopButton = { x: 1210, y: 14, w: 62, h: 36 };
-    out.pond = { x: 914, y: 546, w: 76, h: 28 };
+    out.pond = { x: 898, y: 549, w: 104, h: 26 };
     out.cat = { x: 938, y: 92, w: 48, h: 40 };
-    // Orders: mirror drawHarvestPanel's layout exactly.
+    // Orders: mirror drawHarvestPanel's layout exactly. On festival day
+    // the panel draws no Deliver buttons, so there are no order regions.
     const p = LAYOUT.rightPanel;
     let y = p.y + 48;
     const entries = Object.entries(s.harvest);
     y += entries.length === 0 ? 48 : entries.length * 34;
     y += 4 + 26 + 38;
+    if (!s.festival) {
     for (const order of s.orders) {
       out.orders.push({ id: order.id, x: p.x + p.w - 70, y: y - 4, w: 58, h: 24, filled: order.filled });
       y += 34;
+    }
     }
     if (ui.shopOpen) {
       for (let i = 0; i < CROPS.length; i += 1) {

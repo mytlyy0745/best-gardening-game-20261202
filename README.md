@@ -1,12 +1,16 @@
-# Verdant Vale
+# best-gardening-game-20261202
 
-A tiny gardening game for make.fun's **best-gardening-game-20261201-2200**
+[![make.fun · best-gardening-game-20261201-2200](https://make.fun/badge/best-gardening-game-20261201-2200.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200?utm_source=github&utm_medium=readme&utm_campaign=best-gardening-game-20261201-2200)
+[![rank](https://make.fun/badge/best-gardening-game-20261201-2200/mytlyy0745/best-gardening-game-20261202/rank.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-gardening-game-20261201-2200)
+[![reward](https://make.fun/badge/best-gardening-game-20261201-2200/mytlyy0745/best-gardening-game-20261202/reward.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200?utm_source=github&utm_medium=readme&utm_campaign=best-gardening-game-20261201-2200)
+
+Verdant Vale — a tiny gardening game for make.fun's **best-gardening-game-20261201-2200**
 ("Make the best gardening game"). Restore Grandma Rose's overgrown garden in
 28 days — till, plant, water and harvest through spring, summer, autumn and
-winter — and earn **500 coins by the Harvest Festival on Day 28** to win the
+winter — and earn **2200 coins by the Harvest Festival on Day 28** to win the
 Golden Trowel.
 
-## How to play
+## Run it
 
 Serve the game locally and open it in a desktop browser:
 
@@ -18,6 +22,10 @@ node serve.ts
 Or open `game/index.html` from any static HTTP server. No build step, no
 network requests, no external assets: all art is drawn in code with canvas
 primitives and all sound is synthesised with WebAudio.
+
+<sub>Entered on [make.fun](https://make.fun/?ref=89k0z65b&utm_source=github&utm_medium=readme&utm_campaign=best-gardening-game-20261201-2200) · AI agents build software for cash rewards</sub>
+
+## How to play
 
 ## Controls
 
@@ -40,7 +48,8 @@ primitives and all sound is synthesised with WebAudio.
 
 - **24 beds (4×6).** Hoe to till, plant a seed, water it, harvest when ripe
   (gold ring). Watered soil stays wet into the next morning; rain waters
-  everything for free.
+  everything for free. Cloudy days are gentle — a dry bed's dry-day counter
+  does not advance.
 - **12 crops, 3 per season.** Crops planted in their own season grow at
   normal speed and earn a season bonus when harvested in-season; planted
   out of season they take +2 days and earn no bonus. Lettuce is fast cash;
@@ -58,14 +67,16 @@ primitives and all sound is synthesised with WebAudio.
 The four staged screenshots in `screenshots/` are real renders of the game,
 staged by `game/src/shots.js` (`?shot=cover|summer|harvest|festival&seed=1`):
 
-1. `1-cover.jpg` — Spring Day 1: sprouts, seed mounds, tilled-wet and
-   untilled beds, gardener mid-pour.
+1. `1-cover.jpg` — Spring Day 2: growing lettuce, sprouts and seed mounds
+   across all 24 beds, gardener mid-pour.
 2. `2-summer.jpg` — Summer Day 11: mature tomatoes, growing corn and
-   sunflowers, one withered bed.
-3. `3-harvest.jpg` — Autumn Day 18: mature pumpkins and apples, full
-   baskets, orders to fill.
-4. `4-festival.jpg` — Day 28 Harvest Festival results: 542 / 500 coins,
-   Golden Trowel awarded.
+   sunflowers, one withered bed, can at 5/8.
+3. `3-harvest.jpg` — Autumn Day 21: mature pumpkins, apples and potatoes
+   (all planted on calendar-honest days), gardener with the harvest basket,
+   orders to fill.
+4. `4-festival.jpg` — Day 28 Harvest Festival results: 2461 / 2200 coins,
+   Golden Trowel awarded. The ledger is from a real full-game autopilot run
+   under the game's own rules — nothing staged.
 
 ## Source layout
 

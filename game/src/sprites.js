@@ -108,11 +108,17 @@ export function drawLettuce(ctx, x, y, stage, t) {
     }
     return;
   }
-  circle(ctx, x + sway, y - 12, 20, '#B5E89B');
+  // Mature head: a leafy ring around a pale heart, so the silhouette is a
+  // lettuce, not a bare pale disc.
+  for (let i = 0; i < 6; i += 1) {
+    const a = (i / 6) * Math.PI * 2 + 0.3;
+    ellipse(ctx, x + sway + Math.cos(a) * 15, y - 12 + Math.sin(a) * 11, 9, 6.5, i % 2 === 0 ? '#8ED081' : '#7CC24A');
+  }
+  circle(ctx, x + sway, y - 12, 17, '#B5E89B');
   ctx.strokeStyle = '#7CC24A';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(x + sway, y - 12, 20, 0, Math.PI * 2);
+  ctx.arc(x + sway, y - 12, 17, 0, Math.PI * 2);
   ctx.stroke();
   ctx.strokeStyle = '#8ED081';
   ctx.lineWidth = 2;
@@ -304,7 +310,21 @@ export function drawSunflower(ctx, x, y, stage, t) {
   ellipse(ctx, x + sway - 8, y - h / 2, 9, 5, '#5FA83A');
   ellipse(ctx, x + sway + 8, y - h / 2 - 4, 9, 5, '#5FA83A');
   if (stage === 2) {
-    circle(ctx, x + sway, y - h - 4, 7, '#6FBF5A');
+    // Closed bud: a yellow-green head ringed with pointed petal tips —
+    // clearly a sunflower in waiting, not a generic sprout.
+    const bx = x + sway;
+    const by = y - h - 4;
+    ctx.fillStyle = '#FFD23F';
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(bx + Math.cos(a) * 6, by + Math.sin(a) * 6);
+      ctx.lineTo(bx + Math.cos(a) * 13, by + Math.sin(a) * 13);
+      ctx.lineTo(bx + Math.cos(a + 0.5) * 6, by + Math.sin(a + 0.5) * 6);
+      ctx.closePath();
+      ctx.fill();
+    }
+    circle(ctx, bx, by, 8, '#9ACD32');
     return;
   }
   const hx = x + sway;
@@ -405,9 +425,15 @@ export function drawPotato(ctx, x, y, stage, t) {
     ellipse(ctx, x + sway + Math.cos(a) * 9, y - 10 + Math.sin(a) * 5, 9, 6, stage === 2 ? '#5FA83A' : '#4E9A33');
   }
   if (stage === 3) {
-    ellipse(ctx, x + sway - 8, y - 2, 8, 5, '#C8A878');
-    ellipse(ctx, x + sway + 8, y - 2, 8, 5, '#B08A5A');
-    circle(ctx, x + sway - 8, y - 4, 1.5, '#E8D8B8');
+    // Heaped golden potatoes breaking the soil: three big tan mounds on a
+    // soil heap — nothing like the small leafy sprout of stage 1.
+    ellipse(ctx, x + sway, y - 6, 17, 7, '#8A5A33');
+    ellipse(ctx, x + sway - 11, y - 4, 10, 7, '#D9B380');
+    ellipse(ctx, x + sway + 11, y - 4, 10, 7, '#C8A878');
+    ellipse(ctx, x + sway, y - 7, 11, 8, '#E8D8B8');
+    circle(ctx, x + sway - 11, y - 6, 1.5, '#8A5A33');
+    circle(ctx, x + sway + 2, y - 9, 1.5, '#8A5A33');
+    circle(ctx, x + sway + 12, y - 5, 1.5, '#8A5A33');
     drawSparkle(ctx, x + sway + 16, y - 26, 5);
   }
 }
@@ -812,18 +838,36 @@ export function drawBee(ctx, x, y, t) {
 }
 
 export function drawButterfly(ctx, x, y, color, t) {
-  const flap = Math.abs(Math.sin(t * 8)) * 0.6 + 0.4;
+  // Two broad wings per side (one big upper wing, one smaller lower wing)
+  // with pale inner spots and a slim body: at thumbnail size this reads
+  // as an insect, never as a stray "!" alert.
+  const flap = 0.55 + 0.45 * Math.abs(Math.sin(t * 8));
   ctx.save();
   ctx.translate(x, y);
   ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.ellipse(-4 * flap, -3, 5, 6, -0.4, 0, Math.PI * 2);
-  ctx.ellipse(4 * flap, -3, 5, 6, 0.4, 0, Math.PI * 2);
-  ctx.ellipse(-3 * flap, 4, 4, 5, -0.3, 0, Math.PI * 2);
-  ctx.ellipse(3 * flap, 4, 4, 5, 0.3, 0, Math.PI * 2);
+  ctx.ellipse(-7 * flap, -4, 8, 5.5, -0.35, 0, Math.PI * 2);
+  ctx.ellipse(7 * flap, -4, 8, 5.5, 0.35, 0, Math.PI * 2);
+  ctx.ellipse(-5 * flap, 5, 5.5, 4, -0.25, 0, Math.PI * 2);
+  ctx.ellipse(5 * flap, 5, 5.5, 4, 0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.beginPath();
+  ctx.ellipse(-7 * flap, -4, 3.5, 2.5, -0.35, 0, Math.PI * 2);
+  ctx.ellipse(7 * flap, -4, 3.5, 2.5, 0.35, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#3A2A18';
-  ctx.fillRect(-1, -6, 2, 12);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 1.6, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#3A2A18';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-1, -6);
+  ctx.lineTo(-3, -10);
+  ctx.moveTo(1, -6);
+  ctx.lineTo(3, -10);
+  ctx.stroke();
   ctx.restore();
 }
 

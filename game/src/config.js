@@ -8,7 +8,7 @@
 export const CANVAS_WIDTH = 1280;
 export const CANVAS_HEIGHT = 720;
 
-export const GOAL_COINS = 500;
+export const GOAL_COINS = 2200;
 export const TOTAL_DAYS = 28;
 export const DAYS_PER_SEASON = 7;
 export const START_COINS = 40;
@@ -128,7 +128,7 @@ export const LAYOUT = {
   bottomBar: { x: 0, y: 576, w: 1280, h: 144 },
   toolBelt: { x: 330, y: 596, slotW: 84, slotH: 84, gap: 10 },
   endDayButton: { x: 1060, y: 600, w: 180, h: 64 },
-  pond: { x: 952, y: 560, rx: 36, ry: 12 },
+  pond: { x: 950, y: 562, rx: 52, ry: 13 },
   stall: { x: 868, y: 76, w: 112, h: 46 },
   calendar: { x: 386, y: 26, cellW: 18, cellH: 22, gap: 2 },
 };
